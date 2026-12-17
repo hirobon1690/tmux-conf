@@ -2,6 +2,7 @@
 # "cd ..." line: it stores the folder in the pane option @cd and sends a key
 # sequence no real key produces. It also hands the prompt color to the tmux bar.
 # Sourced from ~/.zshrc, after the theme is loaded.
+_tmux_conf_dir=${${(%):-%x}:A:h}
 if [[ -n $TMUX && -n $TMUX_PANE && -o interactive ]]; then
   _tmux_cd() {
     local dir f
@@ -62,7 +63,7 @@ if [[ -n $TMUX && -n $TMUX_PANE && -o interactive ]]; then
     done
     [[ $host =~ '^[A-Za-z0-9_.@:-]+$' ]] || return 0
     _tmux_ssh_on=1
-    ~/.local/bin/tmux-osicon ssh $TMUX_PANE $host $opts &> /dev/null &!
+    "$_tmux_conf_dir/tmux-osicon" ssh $TMUX_PANE $host $opts &> /dev/null &!
   }
   _tmux_ssh_end() {
     (( ${_tmux_ssh_on:-0} )) || return 0

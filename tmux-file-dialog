@@ -4,7 +4,7 @@
 set -u
 mode=$1 pane=$2
 export PATH="$HOME/.local/bin:$PATH"
-export YAZI_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/yazi-dialog" TMUX_DIALOG=$mode
+export YAZI_CONFIG_HOME="$(cd "$(dirname "$0")" && pwd)/yazi-dialog" TMUX_DIALOG=$mode
 
 if ! command -v yazi >/dev/null; then
     read -rsn1 -p "yazi is not installed. Press any key to close."
