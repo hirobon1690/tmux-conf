@@ -27,12 +27,49 @@ dns() { # servers of one interface, else the global ones, else resolv.conf
     echo "$s"
 }
 
-read -r _ _ gateway _ default_if _ <<< "$(ip -4 route show default 2>/dev/null | head -n 1)"
+if [[ $(uname -s) == Darwin ]]; then
+    # macOS: no "ip" and no /sys; route, ifconfig and scutil instead
+    gateway=$(route -n get default 2>/dev/null | awk '$1 == "gateway:" {print $2}')
+    default_if=$(route -n get default 2>/dev/null | awk '$1 == "interface:" {print $2}')
+    interfaces() { ifconfig -l | tr ' ' '\n'; }
+    addresses() { # addresses <interface>: "<v4/bits> <v6/bits> <mac>", "-" when missing
+        ifconfig "$1" 2>/dev/null | awk '
+            $1 == "inet" && v4 == "" && $2 !~ /^127\./ {
+                m = ""; for (i = 3; i < NF; i++) if ($i == "netmask") m = $(i + 1) # after "-->" on tunnels
+                sub(/^0x/, "", m); bits = 0
+                for (i = 1; i <= length(m); i++) {
+                    d = index("0123456789abcdef", substr(tolower(m), i, 1)) - 1
+                    for (b = 8; b >= 1; b /= 2) if (d >= b) { bits++; d -= b }
+                }
+                v4 = $2 "/" bits
+            }
+            $1 == "inet6" && $2 !~ /^fe80/ && $2 != "::1" && !/deprecated|detached/ {
+                a = $2 "/" $4
+                if (!/temporary/ && v6 == "") v6 = a
+                else if (any == "") any = a
+            }
+            $1 == "ether" && $2 != "02:00:00:00:00:00" { mac = $2 } # hidden from apps not signed by Apple
+            END { if (v6 == "") v6 = any; print (v4 == "" ? "-" : v4), (v6 == "" ? "-" : v6), (mac == "" ? "-" : mac) }'
+    }
+    dns() { scutil --dns 2>/dev/null | awk '/^resolver #/ {n++} n == 1 && $1 ~ /^nameserver/ {print $3}' | paste -sd' ' -; }
+else
+    read -r _ _ gateway _ default_if _ <<< "$(ip -4 route show default 2>/dev/null | head -n 1)"
+    interfaces() { local path; for path in /sys/class/net/*; do echo "${path##*/}"; done; }
+    addresses() {
+        local v4 v6 mac
+        v4=$(ip -o -4 addr show dev "$1" up scope global | awk '{print $4; exit}')
+        v6=$(ip -o -6 addr show dev "$1" up scope global -deprecated | awk '{print $4; exit}')
+        read -r mac 2>/dev/null < "/sys/class/net/$1/address"
+        echo "${v4:--} ${v6:--} ${mac:--}"
+    }
+fi
 
 add_interface() {
     local if=$1 v4 v6 mac
-    v4=$(ip -o -4 addr show dev "$if" up scope global | awk '{print $4; exit}')
-    v6=$(ip -o -6 addr show dev "$if" up scope global -deprecated | awk '{print $4; exit}')
+    read -r v4 v6 mac <<< "$(addresses "$if")"
+    [[ $v4 == - ]] && v4=
+    [[ $v6 == - ]] && v6=
+    [[ $mac == - ]] && mac=
     [[ -n $v4$v6 ]] || return
     ((${#menu[@]})) && menu+=("")
     menu+=("#[bold]$if" "" "")
@@ -43,16 +80,16 @@ add_interface() {
         row Gateway "$gateway"
         row DNS "$(dns "$if")"
     fi
-    read -r mac 2>/dev/null < "/sys/class/net/$if/address" && row MAC "$mac"
+    row MAC "$mac"
 }
 
 # The interface with the default route first, then the rest except containers.
 [[ -n $default_if ]] && add_interface "$default_if"
-for path in /sys/class/net/*; do
-    name=${path##*/}
-    case $name in lo | docker* | br-* | veth* | virbr* | "$default_if") continue ;; esac
+while read -r name; do
+    # bridge* / vmenet*: networks of containers and VMs on macOS
+    case $name in lo | lo0 | docker* | br-* | veth* | virbr* | bridge* | vmenet* | "$default_if") continue ;; esac
     add_interface "$name"
-done
+done < <(interfaces)
 ((${#menu[@]})) || menu=("No active network" "" "")
 
 x=$((column > 18 ? column - 18 : 0))
