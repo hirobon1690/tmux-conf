@@ -38,7 +38,7 @@ case $1 in
         ;;
     gpu)
         u=$(timeout 3 nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2> /dev/null | sort -n | tail -n 1)
-        [[ $u =~ ^[0-9]+$ ]] && printf '%s %s%%' $'\U000f02a7'"$nb" "$u"
+        [[ $u =~ ^[0-9]+$ ]] && printf '%s %s%%' $'\U000f08ae'"$nb" "$u"
         ;;
 esac
 exit 0
