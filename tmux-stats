@@ -31,14 +31,15 @@ temp() { # CPU package (Intel coretemp, AMD k10temp), else the board's ACPI zone
 
 case $1 in
     sys)
-        mem=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { printf "%.1f", (t - a) / 1048576 }' /proc/meminfo)
+        # fixed widths, so the bar does not jump when a number gains a digit (memory: as wide as the total)
+        mem=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { w = length(sprintf("%.1f", t / 1048576)); printf "%*.1f", w, (t - a) / 1048576 }' /proc/meminfo)
         t=$(temp)
-        printf '%s %s%%  %s %s\u3387' $'\uf4bc'"$nb" "$(cpu)" $'\uefc5'"$nb" "$mem" # U+3387: "GB" in one (wide) character
-        [[ -n $t ]] && printf '  %s %s°' $'\U000f050f' "$t"
+        printf '%s %3s%%  %s %sGB' $'\uf4bc'"$nb" "$(cpu)" $'\uefc5'"$nb" "$mem"
+        [[ -n $t ]] && printf '  %s %2s°' $'\U000f050f' "$t"
         ;;
     gpu)
         u=$(timeout 3 nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2> /dev/null | sort -n | tail -n 1)
-        [[ $u =~ ^[0-9]+$ ]] && printf '%s %s%%' $'\U000f08ae'"$nb" "$u"
+        [[ $u =~ ^[0-9]+$ ]] && printf '%s %3s%%' $'\U000f08ae'"$nb" "$u"
         ;;
 esac
 exit 0
