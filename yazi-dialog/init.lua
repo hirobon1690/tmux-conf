@@ -49,7 +49,7 @@ function Entity:click(event, up)
 	end
 end
 
--- Rounded buttons at the bottom right, in place of permissions and position.
+-- Rounded buttons at the bottom right (Cancel, Open), in place of permissions and position.
 local CAP_L, CAP_R = "\u{e0b6}", "\u{e0b4}"
 for id = 4, 6 do
 	Status:children_remove(id, Status.RIGHT)
@@ -58,13 +58,13 @@ end
 Status:children_add(function()
 	local ok, no = "#bcbcbc", "#af5f5f"
 	return ui.Line {
-		ui.Span(CAP_L):fg(ok),
-		ui.Span(OK):fg("#262626"):bg(ok):bold(),
-		ui.Span(CAP_R):fg(ok),
-		ui.Span(" "),
 		ui.Span(CAP_L):fg(no),
 		ui.Span(NO):fg("#ffffff"):bg(no),
 		ui.Span(CAP_R):fg(no),
+		ui.Span(" "),
+		ui.Span(CAP_L):fg(ok),
+		ui.Span(OK):fg("#262626"):bg(ok):bold(),
+		ui.Span(CAP_R):fg(ok),
 	}
 end, 9000, Status.RIGHT)
 
@@ -73,11 +73,11 @@ function Status:click(event, up)
 		return
 	end
 	local right = self._area.x + self._area.w
-	local no = right - #NO - 2 -- each button is its text plus two caps
-	local ok = no - 1 - #OK - 2
-	if event.x >= no then
+	local ok = right - #OK - 2 -- each button is its text plus two caps; Cancel, then Open
+	local no = ok - 1 - #NO - 2
+	if event.x >= no and event.x < ok - 1 then
 		DialogCancel()
-	elseif event.x >= ok and event.x < no - 1 then
+	elseif event.x >= ok then
 		if folder_mode then
 			finish(target())
 		else
