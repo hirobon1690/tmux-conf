@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Numbers for the tmux status bar, between the clock and the host name.
-# usage: tmux-stats sys   CPU usage, memory usage and CPU temperature
+# usage: tmux-stats sys   CPU usage, memory in use (GB) and CPU temperature
 #        tmux-stats gpu   GPU usage (the busiest NVIDIA GPU)
 nb=$'\xc2\xa0' # icons are a little wider than one cell: pad them
 
@@ -31,9 +31,9 @@ temp() { # CPU package (Intel coretemp, AMD k10temp), else the board's ACPI zone
 
 case $1 in
     sys)
-        mem=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { if (t) printf "%d", (t - a) * 100 / t + 0.5 }' /proc/meminfo)
+        mem=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { printf "%.1f", (t - a) / 1048576 }' /proc/meminfo)
         t=$(temp)
-        printf '%s %s%%  %s %s%%' $'\U000f0ee0'"$nb" "$(cpu)" $'\U000f035b'"$nb" "$mem"
+        printf '%s %s%%  %s %s\u3387' $'\uf4bc'"$nb" "$(cpu)" $'\uefc5'"$nb" "$mem" # U+3387: "GB" in one (wide) character
         [[ -n $t ]] && printf '  %s %s°' $'\U000f050f' "$t"
         ;;
     gpu)
