@@ -33,7 +33,7 @@ temp() { # CPU package (Intel coretemp, AMD k10temp), else the board's ACPI zone
 # some terminals draw an icon over a plain space that follows it.
 field() { local n=$2; ((${#n} < 2)) && n=$'\u2007'$n; printf '%s\u2007%s%s' "$1" "$n" "$3"; } # icon, one cell, number, unit
 
-sep=' #[fg=colour246]\u2502#[fg=colour253] ' # a dim vertical line between the numbers
+sep='#[fg=colour246]\u2502#[fg=colour253]' # a dim vertical line between the numbers
 
 case $1 in
     sys)
