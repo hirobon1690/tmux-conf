@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Numbers for the tmux status bar, between the clock and the host name.
+# usage: tmux-stats sys   CPU usage, memory usage and CPU temperature
+#        tmux-stats gpu   GPU usage (the busiest NVIDIA GPU)
+nb=$'\xc2\xa0' # icons are a little wider than one cell: pad them
+
+cpu() { # usage since the last call (the bar refreshes every status-interval)
+    local state=${XDG_RUNTIME_DIR:-/tmp}/tmux-stats-$UID total idle pt pi
+    sample() { local _ u n s i w q sq st; read -r _ u n s i w q sq st _ < /proc/stat; total=$((u + n + s + i + w + q + sq + st)) idle=$((i + w)); }
+    if [[ -r $state ]]; then read -r pt pi < "$state"; else sample; pt=$total pi=$idle; sleep 0.5; fi
+    sample
+    echo "$total $idle" > "$state"
+    ((total > pt)) && echo $(((100 * (total - pt - idle + pi) + (total - pt) / 2) / (total - pt))) || echo 0
+}
+
+temp() { # CPU package (Intel coretemp, AMD k10temp), else the board's ACPI zone
+    local h f
+    for h in /sys/class/hwmon/hwmon*; do
+        case $(< "$h/name") in
+            coretemp | k10temp | zenpower)
+                for f in "$h"/temp*_label; do
+                    [[ $(< "$f") == @(Package id 0|Tctl|Tdie) ]] && echo $(($(< "${f%_label}_input") / 1000)) && return
+                done
+                ;;
+        esac
+    done
+    for f in /sys/class/hwmon/hwmon*/name; do
+        [[ $(< "$f") == acpitz ]] && echo $(($(< "${f%name}temp1_input") / 1000)) && return
+    done
+}
+
+case $1 in
+    sys)
+        mem=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { if (t) printf "%d", (t - a) * 100 / t + 0.5 }' /proc/meminfo)
+        t=$(temp)
+        printf '%s %s%%  %s %s%%' $'\U000f0ee0'"$nb" "$(cpu)" $'\U000f035b'"$nb" "$mem"
+        [[ -n $t ]] && printf '  %s %s°' $'\U000f050f' "$t"
+        ;;
+    gpu)
+        u=$(timeout 3 nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2> /dev/null | sort -n | tail -n 1)
+        [[ $u =~ ^[0-9]+$ ]] && printf '%s %s%%' $'\U000f02a7'"$nb" "$u"
+        ;;
+esac
+exit 0

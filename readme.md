@@ -7,7 +7,7 @@ Mouse-friendly tmux: tabs, menus, pane close buttons and a file dialog.
 requirements
 - tmux 3.7+ and Nerd Font 3.5+; set the font in your terminal
 - [yazi](https://github.com/sxyazi/yazi) and [msedit](https://github.com/microsoft/edit) for the File menu
-- optional, for the toolbar buttons: `btop`, `claude`, `codex`
+- optional, for the toolbar buttons: `claude`, `codex`; opened from the CPU / GPU numbers next to the clock: `btop`, `nvitop` (GPU numbers only with an NVIDIA GPU)
 
 install with [TPM](https://github.com/tmux-plugins/tpm): add to `~/.tmux.conf`, then press prefix + I
 ```tmux
