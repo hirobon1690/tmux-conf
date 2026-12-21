@@ -2,7 +2,6 @@
 # Numbers for the tmux status bar, between the clock and the host name.
 # usage: tmux-stats sys   CPU usage, memory in use (GB) and CPU temperature
 #        tmux-stats gpu   GPU usage (the busiest NVIDIA GPU)
-nb=$'\xc2\xa0' # icons are a little wider than one cell: pad them
 
 cpu() { # usage since the last call (the bar refreshes every status-interval)
     local state=${XDG_RUNTIME_DIR:-/tmp}/tmux-stats-$UID total idle pt pi
@@ -29,22 +28,21 @@ temp() { # CPU package (Intel coretemp, AMD k10temp), else the board's ACPI zone
     done
 }
 
-# icon, number and unit with no gap between them; the padding that keeps the
-# width fixed (so the bar does not jump when a number gains a digit) goes in front
-field() { printf '%*s%s%s%s%s' $(($3 - ${#2})) '' "$1" "$nb" "$2" "$4"; } # icon number width unit
+# [icon][number, right-aligned in 2 columns][unit], so the bar keeps its width
+field() { printf '%s%2s%s' "$1" "$2" "$3"; } # icon number unit
 
 case $1 in
     sys)
-        read -r used total < <(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { printf "%.1f %.1f", (t - a) / 1048576, t / 1048576 }' /proc/meminfo)
+        mem=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { printf "%.0f", (t - a) / 1048576 }' /proc/meminfo)
         t=$(temp)
-        field $'\uf4bc' "$(cpu)" 3 %
+        field $'\uf4bc' "$(cpu)" %
         printf '  '
-        field $'\uefc5' "$used" ${#total} GB # as wide as the total memory
-        [[ -n $t ]] && printf '  ' && field $'\U000f050f' "$t" 2 °
+        field $'\uefc5' "$mem" GB
+        [[ -n $t ]] && printf '  ' && field $'\U000f050f' "$t" $'\u2103'
         ;;
     gpu)
         u=$(timeout 3 nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2> /dev/null | sort -n | tail -n 1)
-        [[ $u =~ ^[0-9]+$ ]] && field $'\U000f08ae' "$u" 3 %
+        [[ $u =~ ^[0-9]+$ ]] && field $'\U000f08ae' "$u" %
         ;;
 esac
 exit 0
