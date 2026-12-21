@@ -38,9 +38,9 @@ case $1 in
         mem=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { printf "%.0f", (t - a) / 1048576 }' /proc/meminfo)
         t=$(temp)
         field $'\uf4bc' "$(cpu)" %
-        printf '  '
+        printf ' '
         field $'\uefc5' "$mem" GB
-        [[ -n $t ]] && printf '  ' && field $'\U000f050f' "$t" °C
+        [[ -n $t ]] && printf ' ' && field $'\U000f050f' "$t" °C
         ;;
     gpu)
         u=$(timeout 3 nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2> /dev/null | sort -n | tail -n 1)
