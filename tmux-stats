@@ -28,8 +28,10 @@ temp() { # CPU package (Intel coretemp, AMD k10temp), else the board's ACPI zone
     done
 }
 
-# [icon][number, right-aligned in 2 columns][unit], so the bar keeps its width
-field() { printf '%s%2s%s' "$1" "$2" "$3"; } # icon number unit
+# [icon][number, right-aligned in 2 columns][unit], so the bar keeps its width.
+# The padding is a FIGURE SPACE (U+2007, as wide as a digit), not a plain space:
+# some terminals draw an icon over a plain space that follows it.
+field() { local n=$2; ((${#n} < 2)) && n=$'\u2007'$n; printf '%s%s%s' "$1" "$n" "$3"; } # icon number unit
 
 case $1 in
     sys)
