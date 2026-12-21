@@ -29,17 +29,22 @@ temp() { # CPU package (Intel coretemp, AMD k10temp), else the board's ACPI zone
     done
 }
 
+# icon, number and unit with no gap between them; the padding that keeps the
+# width fixed (so the bar does not jump when a number gains a digit) goes in front
+field() { printf '%*s%s%s%s%s' $(($3 - ${#2})) '' "$1" "$nb" "$2" "$4"; } # icon number width unit
+
 case $1 in
     sys)
-        # fixed widths, so the bar does not jump when a number gains a digit (memory: as wide as the total)
-        mem=$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { w = length(sprintf("%.1f", t / 1048576)); printf "%*.1f", w, (t - a) / 1048576 }' /proc/meminfo)
+        read -r used total < <(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } END { printf "%.1f %.1f", (t - a) / 1048576, t / 1048576 }' /proc/meminfo)
         t=$(temp)
-        printf '%s %3s%%  %s %sGB' $'\uf4bc'"$nb" "$(cpu)" $'\uefc5'"$nb" "$mem"
-        [[ -n $t ]] && printf '  %s %2s°' $'\U000f050f' "$t"
+        field $'\uf4bc' "$(cpu)" 3 %
+        printf '  '
+        field $'\uefc5' "$used" ${#total} GB # as wide as the total memory
+        [[ -n $t ]] && printf '  ' && field $'\U000f050f' "$t" 2 °
         ;;
     gpu)
         u=$(timeout 3 nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2> /dev/null | sort -n | tail -n 1)
-        [[ $u =~ ^[0-9]+$ ]] && printf '%s %3s%%' $'\U000f08ae'"$nb" "$u"
+        [[ $u =~ ^[0-9]+$ ]] && field $'\U000f08ae' "$u" 3 %
         ;;
 esac
 exit 0
